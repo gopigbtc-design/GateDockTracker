@@ -202,8 +202,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final counts = (_today?['counts'] as Map?) ?? const {};
-    final list = ((isSecurity ? _today?['done'] : _today?['on_site']) as List?) ?? const [];
+    final Map<String, dynamic> today = _today ?? const <String, dynamic>{};
+    final counts = (today['counts'] as Map?) ?? const {};
+    final listKey = isSecurity ? 'done' : 'on_site';
+    final list = (today[listKey] as List?) ?? const [];
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
