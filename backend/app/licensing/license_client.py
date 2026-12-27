@@ -82,8 +82,9 @@ def mask(key: str) -> str:
 
 
 def normalise_app_id(app_id: str) -> str:
-    # NOTE: keep identical to the reference SDK normalisation for application ids.
-    return (app_id or "").strip().lower()
+    """Application ids use the Crockford code alphabet (e.g. 07PAZ-1NGC4), so they are normalised with the
+    same rule as every other code in the specification: upper-case, letters/digits only, O->0, I->1, L->1."""
+    return normalise(app_id)
 
 
 def day_number(d: date | None = None) -> int:
@@ -221,7 +222,7 @@ def verify_token(token: str, app_id: str | None = None, fp: bytes | None = None)
     except (InvalidSignature, ValueError) as e:
         raise LicenseError("The license token signature is not valid.", "invalid_token") from e
     fp = fp or fingerprint(app_id)
-    if data.get("app") != (app_id or C.APP_ID) or data.get("mid") != fp.hex():
+    if normalise_app_id(str(data.get("app", ""))) != normalise_app_id(app_id or C.APP_ID) or data.get("mid") != fp.hex():
         raise LicenseError("The license token is for another application or device.", "invalid_token")
     return data
 
