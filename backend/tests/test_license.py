@@ -155,7 +155,7 @@ def test_online_activation_validate_and_tamper(vendor, lc):
     with mock.patch("urllib.request.urlopen", return_value=FakeResp({"ok": True, "token": tok})) as net:
         st = lc.activate_online(vendor.license_key())
     body = json.loads(net.call_args[0][0].data)
-    assert net.call_args[0][0].full_url == "https://hive.gbtechcorp.com/api/v1/licenses/activate"
+    assert net.call_args[0][0].full_url == "https://hive.gbtechcorp.cloud/api/v1/licenses/activate"
     assert body["machine_id"] == mid and body["app_id"] == L.C.APP_ID
     assert st["licensed"] and st["mode"] == "online"
     # tampered token refused
@@ -199,3 +199,22 @@ def test_no_private_key_material_in_app():
     for p in root.rglob("*.py"):
         t = p.read_text(encoding="utf-8")
         assert "Ed25519PrivateKey" not in t and "PRIVATE KEY-----" not in t, p
+
+
+def test_shipped_license_constants():
+    """The values compiled into the application match the integration prompt."""
+    import base64
+    import importlib
+
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    import app.licensing.license_config as cfg_mod
+    shipped = importlib.util.spec_from_file_location("shipped_cfg", cfg_mod.__file__)
+    c = importlib.util.module_from_spec(shipped)
+    shipped.loader.exec_module(c)
+    assert c.BASE_URL == "https://hive.gbtechcorp.cloud"
+    assert c.APP_ID == "07PAZ-1NGC4"
+    assert c.CHECK_DAYS == 7 and c.REQUEST_AGE_DAYS == 30 and c.LICENSE_MODEL == "standalone"
+    Ed25519PublicKey.from_public_bytes(base64.b64decode(c.PUBLIC_KEY_B64))  # valid 32-byte Ed25519 key
+    assert L.normalise_app_id(c.APP_ID) == "07PAZ1NGC4"
+    lc = L.LicenseClient(app_id=c.APP_ID, base_url=c.BASE_URL)
+    assert lc.api == "https://hive.gbtechcorp.cloud/api/v1" and lc.request_age_days == 30 and lc.check_days == 7
